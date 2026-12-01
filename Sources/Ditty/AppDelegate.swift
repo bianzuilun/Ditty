@@ -185,6 +185,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if alert.runModal() == .alertFirstButtonReturn {
             db.deleteAllDisposable()
             quickPaste.clipsChanged()
+            optionsWindow?.refreshClipCount()
         }
     }
 

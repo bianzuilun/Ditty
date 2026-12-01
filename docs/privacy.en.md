@@ -1,7 +1,7 @@
 # Ditty Privacy Policy
 
 **Publisher:** Xiamen Yuanshui Zhiyue Information Technology Co., Ltd.  
-**Website:** https://fathomoon.netlify.app  
+**Website:** https://www.fathomoon.com  
 **Feedback:** feedback@fathomoon.com  
 
 Last updated: 2026-12-01

@@ -10,7 +10,7 @@ Ditty 会保存你复制过的内容，之后可随时再贴回去。按下快�
 
 > **状态：早期版本。** 作者在自己的 Mac 上日常可用，但项目仍较新。若有问题，请[提交 Issue](../../issues)。
 
-由[厦门渊水知月信息科技有限公司](https://fathomoon.netlify.app)发布。与 Ditto 无关联，也未获其背书；独立的原生 macOS 剪贴板管理器。
+由[厦门渊水知月信息科技有限公司](https://www.fathomoon.com)发布。与 Ditto 无关联，也未获其背书；独立的原生 macOS 剪贴板管理器。
 
 ## 功能
 
@@ -98,9 +98,9 @@ English · 简体中文 · हिन्दी · Español · Français · الع
 
 ## 支持与隐私
 
-- 官网：https://fathomoon.netlify.app
+- 官网：https://www.fathomoon.com
 - 反馈：feedback@fathomoon.com
-- 隐私政策：https://fathomoon.netlify.app/privacy
+- 隐私政策：https://www.fathomoon.com/privacy
 
 剪贴板数据仅保存在本机，不会上传。
 

@@ -72,8 +72,9 @@ private func page(_ views: [NSView]) -> NSView {
 
 // MARK: - Options
 
-final class OptionsWindowController: NSWindowController {
+final class OptionsWindowController: NSWindowController, NSWindowDelegate, NSTabViewDelegate {
     private let db: Database
+    private var clipCountLabel: NSTextField!
 
     init(db: Database) {
         self.db = db
@@ -82,9 +83,11 @@ final class OptionsWindowController: NSWindowController {
         window.title = L10n.tr("Ditty Options")
         window.isReleasedWhenClosed = false
         super.init(window: window)
+        window.delegate = self
 
         let tabs = NSTabView(frame: NSRect(x: 0, y: 0, width: 540, height: 400).insetBy(dx: 10, dy: 10))
         tabs.autoresizingMask = [.width, .height]
+        tabs.delegate = self
         for (title, view) in [(L10n.tr("General"), general()), (L10n.tr("Supported Types"), types()), (L10n.tr("Keyboard Shortcuts"), shortcuts()),
                               (L10n.tr("Quick Paste"), quickPaste()), (L10n.tr("About"), about())] {
             let item = NSTabViewItem()
@@ -97,6 +100,25 @@ final class OptionsWindowController: NSWindowController {
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func showWindow(_ sender: Any?) {
+        refreshClipCount()
+        super.showWindow(sender)
+    }
+
+    func windowDidBecomeKey(_ notification: Notification) {
+        refreshClipCount()
+    }
+
+    func tabView(_ tabView: NSTabView, didSelect tabViewItem: NSTabViewItem?) {
+        if tabViewItem?.label == L10n.tr("About") {
+            refreshClipCount()
+        }
+    }
+
+    func refreshClipCount() {
+        clipCountLabel?.stringValue = L10n.tr("%lld clips saved.", db.clipCount)
+    }
 
     private func changed() { AppDelegate.shared.settingsChanged() }
 
@@ -211,23 +233,24 @@ final class OptionsWindowController: NSWindowController {
         icon.widthAnchor.constraint(equalToConstant: 64).isActive = true
         icon.heightAnchor.constraint(equalToConstant: 64).isActive = true
         let site = button(L10n.tr("Website")) {
-            if let url = URL(string: "https://fathomoon.netlify.app") { NSWorkspace.shared.open(url) }
+            if let url = URL(string: "https://www.fathomoon.com") { NSWorkspace.shared.open(url) }
         }
         let privacy = button(L10n.tr("Privacy Policy")) {
-            if let url = URL(string: "https://fathomoon.netlify.app/privacy") { NSWorkspace.shared.open(url) }
+            if let url = URL(string: "https://www.fathomoon.com/privacy") { NSWorkspace.shared.open(url) }
         }
         let mail = button(L10n.tr("Feedback")) {
             if let url = URL(string: "mailto:feedback@fathomoon.com") { NSWorkspace.shared.open(url) }
         }
+        clipCountLabel = label(L10n.tr("%lld clips saved.", db.clipCount), secondary: true)
         return page([
             icon,
             title,
             label(L10n.tr("Version %@", version)),
             label(L10n.tr("厦门渊水知月信息科技有限公司")),
-            label("https://fathomoon.netlify.app · feedback@fathomoon.com", secondary: true),
+            label("https://www.fathomoon.com · feedback@fathomoon.com", secondary: true),
             label(L10n.tr("A native macOS clipboard manager. Not affiliated with or endorsed by Ditto."), secondary: true),
             row(site, privacy, mail),
-            label(L10n.tr("%lld clips saved.", db.clipCount), secondary: true),
+            clipCountLabel,
         ])
     }
 }

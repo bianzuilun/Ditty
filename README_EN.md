@@ -10,7 +10,7 @@ Ditty saves everything you copy and lets you paste any of it back later. Press t
 
 > **Status: early release.** It works for daily use on the author's Mac, but it is new. Please [open an issue](../../issues) if something breaks.
 
-Published by [Xiamen Yuanshui Zhiyue Information Technology Co., Ltd.](https://fathomoon.netlify.app). Not affiliated with or endorsed by Ditto — a separate native macOS clipboard manager.
+Published by [Xiamen Yuanshui Zhiyue Information Technology Co., Ltd.](https://www.fathomoon.com). Not affiliated with or endorsed by Ditto — a separate native macOS clipboard manager.
 
 ## Features
 
@@ -98,9 +98,9 @@ English · 简体中文 · हिन्दी · Español · Français · الع
 
 ## Support & privacy
 
-- Website: https://fathomoon.netlify.app
+- Website: https://www.fathomoon.com
 - Feedback: feedback@fathomoon.com
-- Privacy policy: https://fathomoon.netlify.app/privacy
+- Privacy policy: https://www.fathomoon.com/privacy
 
 Clipboard data stays on your Mac and is not uploaded.
 
