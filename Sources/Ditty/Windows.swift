@@ -211,10 +211,10 @@ final class OptionsWindowController: NSWindowController {
         icon.widthAnchor.constraint(equalToConstant: 64).isActive = true
         icon.heightAnchor.constraint(equalToConstant: 64).isActive = true
         let site = button(L10n.tr("Website")) {
-            if let url = URL(string: "https://fathomoon.com") { NSWorkspace.shared.open(url) }
+            if let url = URL(string: "https://fathomoon.netlify.app") { NSWorkspace.shared.open(url) }
         }
         let privacy = button(L10n.tr("Privacy Policy")) {
-            if let url = URL(string: "https://fathomoon.com/privacy") { NSWorkspace.shared.open(url) }
+            if let url = URL(string: "https://fathomoon.netlify.app/privacy") { NSWorkspace.shared.open(url) }
         }
         let mail = button(L10n.tr("Feedback")) {
             if let url = URL(string: "mailto:feedback@fathomoon.com") { NSWorkspace.shared.open(url) }
@@ -224,7 +224,7 @@ final class OptionsWindowController: NSWindowController {
             title,
             label(L10n.tr("Version %@", version)),
             label(L10n.tr("厦门渊水知月信息科技有限公司")),
-            label("https://fathomoon.com · feedback@fathomoon.com", secondary: true),
+            label("https://fathomoon.netlify.app · feedback@fathomoon.com", secondary: true),
             label(L10n.tr("A native macOS clipboard manager. Not affiliated with or endorsed by Ditto."), secondary: true),
             row(site, privacy, mail),
             label(L10n.tr("%lld clips saved.", db.clipCount), secondary: true),

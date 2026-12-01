@@ -1,7 +1,7 @@
 # Ditty 隐私政策
 
 **运营者：** 厦门渊水知月信息科技有限公司  
-**官网：** https://fathomoon.com  
+**官网：** https://fathomoon.netlify.app  
 **反馈邮箱：** feedback@fathomoon.com  
 
 更新日期：2026-12-01
