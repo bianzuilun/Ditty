@@ -1,5 +1,7 @@
 import AppKit
+import ApplicationServices
 import Carbon.HIToolbox
+import UniformTypeIdentifiers
 
 final class QuickPasteController: NSObject, NSTableViewDataSource, NSTableViewDelegate, NSTextFieldDelegate, NSWindowDelegate {
     let panel: QuickPastePanel
@@ -12,11 +14,16 @@ final class QuickPasteController: NSObject, NSTableViewDataSource, NSTableViewDe
     private var clips: [Clip] = []
     private var currentGroup = Database.rootID
     private var previousApp: NSRunningApplication?
+    /// Accessibility focused element from the moment the popup opened (for paste fallback).
+    private var previousFocus: AXUIElement?
     private var rolledUpFrom: NSRect?
     /// Set while Ditty itself takes focus away (a prompt, a menu), so the popup is not dismissed for it.
     private var busy = false
     /// The clip currently on the system clipboard, shown with Ditto's blue bar.
     var currentClipID: Int64? { didSet { redrawRows() } }
+    private var undoStack: [[ClipSnapshot]] = []
+    private var redoStack: [[ClipSnapshot]] = []
+    private static let undoLimit = 20
 
     private var searchField: NSTextField { chrome.searchBox.field }
     private var search: String { searchField.stringValue }
@@ -104,10 +111,11 @@ final class QuickPasteController: NSObject, NSTableViewDataSource, NSTableViewDe
     }
 
     func show() {
-        // Snapshot the app we will paste into before this panel takes the key window.
+        // Snapshot the app and focused field we will paste into before this panel takes the key window.
         if let front = NSWorkspace.shared.frontmostApplication, front != .current {
             previousApp = front
         }
+        previousFocus = Paster.focusedElement()
         if rolledUpFrom != nil { toggleRollUp() }
         currentGroup = Database.rootID
         searchField.stringValue = ""
@@ -130,9 +138,28 @@ final class QuickPasteController: NSObject, NSTableViewDataSource, NSTableViewDe
     }
 
     /// Bring the app that owned the text field back to the front so Cmd+V lands there.
-    private func activatePreviousApp() {
-        guard let app = previousApp, !app.isTerminated else { return }
+    @discardableResult
+    private func activatePreviousApp() -> Bool {
+        guard let app = previousApp, !app.isTerminated else { return false }
         app.activate(options: [.activateIgnoringOtherApps])
+        return true
+    }
+
+    /// Waits briefly until the target app is frontmost (or until timeout).
+    private func waitUntilFrontmost(_ app: NSRunningApplication?, timeout: TimeInterval, then work: @escaping () -> Void) {
+        let deadline = Date().addingTimeInterval(timeout)
+        func poll() {
+            if let app, !app.isTerminated, app.isActive {
+                work()
+                return
+            }
+            if Date() >= deadline {
+                work()
+                return
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.03, execute: poll)
+        }
+        poll()
     }
 
     private func positionWindow() {
@@ -357,6 +384,14 @@ final class QuickPasteController: NSObject, NSTableViewDataSource, NSTableViewDe
             // With text selected in the search box Cmd+C copies that text, as usual.
             if let editor = searchField.currentEditor(), editor.selectedRange.length > 0 { return false }
             copyToClipboard(selectedClips)
+        case kVK_ANSI_A where mods == .command:
+            selectAllClips()
+        case kVK_ANSI_S where mods == .command:
+            saveSelected()
+        case kVK_ANSI_Z where mods == [.command, .shift]:
+            redoDelete()
+        case kVK_ANSI_Z where mods == .command || mods == .control:
+            undoDelete()
         case _ where shortcut && Self.digitKeys[code] != nil:
             let n = Self.digitKeys[code]!
             if n < clips.count { paste([clips[n]]) }
@@ -387,10 +422,13 @@ final class QuickPasteController: NSObject, NSTableViewDataSource, NSTableViewDe
 
         let keepOpen = S.alwaysOnTop
         let target = previousApp
-        // Always drop key status first: a nonactivating panel still steals the key window,
-        // and without activating the previous app Cmd+V never reaches the text field.
+        // Always drop key status first: a nonactivating panel still steals the key window.
         descriptionWindow.hide()
         panel.orderOut(nil)
+        // Clear our own activation so the previous app can become frontmost reliably.
+        if NSApp.isActive {
+            NSApp.hide(nil)
+        }
 
         guard Paster.canSendKeys else {
             if keepOpen { showAfterPaste(makeKey: false) }
@@ -399,16 +437,21 @@ final class QuickPasteController: NSObject, NSTableViewDataSource, NSTableViewDe
         }
 
         activatePreviousApp()
-        let needsStrongHandoff = NSApp.isActive || target?.isActive != true
-        let delay: TimeInterval = needsStrongHandoff ? 0.22 : 0.12
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+        waitUntilFrontmost(target, timeout: 0.5) { [weak self] in
+            guard let self else { return }
             if let target, !target.isTerminated, !target.isActive {
-                self?.activatePreviousApp()
+                self.activatePreviousApp()
             }
-            Paster.sendPaste()
+            // Cmd+V only — do not rewrite the field via AX afterwards; that jumps the caret to the start.
+            let pid = target?.processIdentifier
+            if let pid, pid > 0 {
+                Paster.sendPaste(to: pid)
+            } else {
+                Paster.sendPaste(to: nil)
+            }
             if keepOpen {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                    self?.showAfterPaste(makeKey: false)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    self.showAfterPaste(makeKey: false)
                 }
             }
         }
@@ -424,13 +467,149 @@ final class QuickPasteController: NSObject, NSTableViewDataSource, NSTableViewDe
         reload()
     }
 
+    private func selectAllClips() {
+        guard !clips.isEmpty else { return }
+        tableView.selectRowIndexes(IndexSet(integersIn: 0..<clips.count), byExtendingSelection: false)
+        updateDescription()
+    }
+
     private func deleteSelected() {
+        let selection = selectedClips
+        guard !selection.isEmpty else { return }
         let rows = tableView.selectedRowIndexes
-        guard let first = rows.first else { return }
-        db.delete(selectedClips.map(\.id))
+        let first = rows.first ?? 0
+        let snaps = db.snapshots(for: selection.map(\.id))
+        guard !snaps.isEmpty else { return }
+        pushUndo(snaps)
+        db.delete(snaps.map(\.id))
         tableView.deselectAll(nil)
         reload()
-        select(row: min(first, clips.count - 1))
+        if !clips.isEmpty { select(row: min(first, clips.count - 1)) }
+    }
+
+    private func pushUndo(_ snaps: [ClipSnapshot]) {
+        undoStack.append(snaps)
+        if undoStack.count > Self.undoLimit { undoStack.removeFirst(undoStack.count - Self.undoLimit) }
+        redoStack.removeAll()
+    }
+
+    private func undoDelete() {
+        guard let snaps = undoStack.popLast() else { return }
+        db.restore(snaps)
+        redoStack.append(snaps)
+        reload()
+        let ids = Set(snaps.map(\.id))
+        let rows = IndexSet(clips.indices.filter { ids.contains(clips[$0].id) })
+        if !rows.isEmpty {
+            tableView.selectRowIndexes(rows, byExtendingSelection: false)
+            if let first = rows.first { tableView.scrollRowToVisible(first) }
+        }
+    }
+
+    private func redoDelete() {
+        guard let snaps = redoStack.popLast() else { return }
+        undoStack.append(snaps)
+        db.delete(snaps.map(\.id))
+        tableView.deselectAll(nil)
+        reload()
+    }
+
+    private func saveSelected() {
+        let selection = selectedClips.filter { !$0.isGroup }
+        guard !selection.isEmpty else { return }
+        busy = true
+        defer { busy = false }
+        if selection.count == 1 {
+            saveOne(selection[0])
+        } else {
+            saveMany(selection)
+        }
+    }
+
+    private func saveOne(_ clip: Clip) {
+        let panel = NSSavePanel()
+        panel.canCreateDirectories = true
+        if let png = db.data(clip.id, format: ClipFormat.png) {
+            panel.allowedContentTypes = [.png]
+            panel.nameFieldStringValue = suggestedName(for: clip, ext: "png")
+            guard panel.runModal() == .OK, let url = panel.url else { return }
+            try? png.write(to: url)
+            return
+        }
+        if let files = db.data(clip.id, format: ClipFormat.files),
+           let path = String(data: files, encoding: .utf8)?.split(separator: "\n").first.map(String.init) {
+            let src = URL(fileURLWithPath: path)
+            panel.nameFieldStringValue = src.lastPathComponent
+            guard panel.runModal() == .OK, let url = panel.url else { return }
+            try? FileManager.default.copyItem(at: src, to: url)
+            return
+        }
+        panel.allowedContentTypes = [.plainText]
+        panel.nameFieldStringValue = suggestedName(for: clip, ext: "txt")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        try? db.fullText(clip.id).data(using: .utf8)?.write(to: url)
+    }
+
+    private func saveMany(_ clips: [Clip]) {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.prompt = L10n.tr("Save")
+        panel.message = L10n.tr("Choose a folder to save the selected clips")
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+        var used = Set<String>()
+        for (i, clip) in clips.enumerated() {
+            if let png = db.data(clip.id, format: ClipFormat.png) {
+                let name = uniqueName(suggestedName(for: clip, ext: "png", index: i + 1), in: &used)
+                try? png.write(to: folder.appendingPathComponent(name))
+            } else if let files = db.data(clip.id, format: ClipFormat.files),
+                      let paths = String(data: files, encoding: .utf8)?.split(separator: "\n").map(String.init) {
+                for path in paths {
+                    let src = URL(fileURLWithPath: path)
+                    let name = uniqueName(src.lastPathComponent, in: &used)
+                    try? FileManager.default.copyItem(at: src, to: folder.appendingPathComponent(name))
+                }
+            } else {
+                let name = uniqueName(suggestedName(for: clip, ext: "txt", index: i + 1), in: &used)
+                try? db.fullText(clip.id).data(using: .utf8)?.write(to: folder.appendingPathComponent(name))
+            }
+        }
+    }
+
+    private func suggestedName(for clip: Clip, ext: String, index: Int? = nil) -> String {
+        let base: String
+        if let index {
+            base = ext == "png" ? "image-\(index)" : "clip-\(index)"
+        } else {
+            let slug = clip.text
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .components(separatedBy: CharacterSet.alphanumerics.inverted)
+                .filter { !$0.isEmpty }
+                .prefix(6)
+                .joined(separator: "-")
+            base = slug.isEmpty ? (ext == "png" ? "image" : "clip") : String(slug.prefix(40))
+        }
+        return "\(base).\(ext)"
+    }
+
+    private func uniqueName(_ name: String, in used: inout Set<String>) -> String {
+        if !used.contains(name) {
+            used.insert(name)
+            return name
+        }
+        let ns = name as NSString
+        let stem = ns.deletingPathExtension
+        let ext = ns.pathExtension
+        var i = 2
+        while true {
+            let candidate = ext.isEmpty ? "\(stem)-\(i)" : "\(stem)-\(i).\(ext)"
+            if !used.contains(candidate) {
+                used.insert(candidate)
+                return candidate
+            }
+            i += 1
+        }
     }
 
     private func enterGroup(_ id: Int64) {
@@ -606,7 +785,10 @@ final class QuickPasteController: NSObject, NSTableViewDataSource, NSTableViewDe
             },
             NSMenuItem(L10n.tr("View Full Description"), enabled: hasClip) { [weak self] in self?.toggleDescription() },
             NSMenuItem(L10n.tr("Properties…"), enabled: hasClip) { [weak self] in self?.showProperties() },
+            NSMenuItem(L10n.tr("Select All"), key: "a", mods: .command) { [weak self] in self?.selectAllClips() },
+            NSMenuItem(L10n.tr("Save to Disk…"), key: "s", mods: .command, enabled: isText) { [weak self] in self?.saveSelected() },
             NSMenuItem(L10n.tr("Delete Clip"), enabled: hasClip) { [weak self] in self?.deleteSelected() },
+            NSMenuItem(L10n.tr("Undo Delete"), key: "z", mods: .command, enabled: !undoStack.isEmpty) { [weak self] in self?.undoDelete() },
             .separator(),
             .submenu(L10n.tr("Quick Options"), [
                 .submenu(L10n.tr("Lines Per Row"), (1...5).map { n in option("\(n)", checked: S.linesPerRow == n) { S.linesPerRow = n } }),

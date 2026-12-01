@@ -164,3 +164,21 @@
 "Type shortcut…" = "단축키 입력…";
 "Key %lld" = "키 %lld";
 "Space" = "스페이스";
+
+/* Save / undo */
+"Save to Disk…" = "디스크에 저장…";
+"Undo Delete" = "삭제 실행 취소";
+"Save" = "저장";
+"Choose a folder to save the selected clips" = "선택한 클립을 저장할 폴더를 고르세요";
+
+/* Publisher / shortcuts help */
+"Select all clips" = "모든 항목 선택";
+"Save the selected clips to disk" = "선택한 항목을 디스크에 저장";
+"Undo the last delete" = "마지막 삭제 실행 취소";
+"Redo the last delete" = "마지막 삭제 다시 실행";
+"Published by Xiamen Yuanshui Zhiyue Information Technology Co., Ltd." = "게시: Xiamen Yuanshui Zhiyue Information Technology Co., Ltd.";
+"厦门渊水知月信息科技有限公司" = "厦门渊水知月信息科技有限公司";
+"A native macOS clipboard manager. Not affiliated with or endorsed by Ditto." = "네이티브 macOS 클립보드 관리자입니다. Ditto와 제휴하거나 승인받지 않았습니다.";
+"Website" = "웹사이트";
+"Privacy Policy" = "개인정보 처리방침";
+"Feedback" = "피드백";

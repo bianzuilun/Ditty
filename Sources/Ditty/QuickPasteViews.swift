@@ -12,6 +12,13 @@ final class QuickPastePanel: NSPanel {
         if event.type == .keyDown, keyHandler?(event) == true { return }
         super.sendEvent(event)
     }
+
+    /// Menu key equivalents (⌘A / ⌘Z / …) are handled by NSApp before sendEvent;
+    /// intercept them here so list shortcuts are not stolen by the Edit menu.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if keyHandler?(event) == true { return true }
+        return super.performKeyEquivalent(with: event)
+    }
 }
 
 /// A small custom-drawn button.

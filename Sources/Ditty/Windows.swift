@@ -168,7 +168,11 @@ final class OptionsWindowController: NSWindowController {
             ("⇧↩", L10n.tr("Paste as plain text")),
             ("⌘1 – ⌘0  or  ⌃1 – ⌃0", L10n.tr("Paste clip 1 – 10")),
             ("↑ ↓  (⇧ to select several)", L10n.tr("Move through the list")),
+            ("⌘A", L10n.tr("Select all clips")),
+            ("⌘S", L10n.tr("Save the selected clips to disk")),
             ("⌦  or  ⌘⌫", L10n.tr("Delete the selected clips")),
+            ("⌘Z  or  ⌃Z", L10n.tr("Undo the last delete")),
+            ("⌘⇧Z", L10n.tr("Redo the last delete")),
             ("⌘C", L10n.tr("Copy to the clipboard without pasting")),
             ("F3", L10n.tr("Show the full clip")),
             ("F7", L10n.tr("New group")),
@@ -206,11 +210,23 @@ final class OptionsWindowController: NSWindowController {
         let icon = NSImageView(image: NSApp.applicationIconImage)
         icon.widthAnchor.constraint(equalToConstant: 64).isActive = true
         icon.heightAnchor.constraint(equalToConstant: 64).isActive = true
+        let site = button(L10n.tr("Website")) {
+            if let url = URL(string: "https://fathomoon.com") { NSWorkspace.shared.open(url) }
+        }
+        let privacy = button(L10n.tr("Privacy Policy")) {
+            if let url = URL(string: "https://fathomoon.com/privacy") { NSWorkspace.shared.open(url) }
+        }
+        let mail = button(L10n.tr("Feedback")) {
+            if let url = URL(string: "mailto:feedback@fathomoon.com") { NSWorkspace.shared.open(url) }
+        }
         return page([
             icon,
             title,
             label(L10n.tr("Version %@", version)),
-            label(L10n.tr("An unofficial Mac version of Ditto, the Windows clipboard manager by Scott Brogden (sabrogden.github.io/Ditto). It is not affiliated with or endorsed by the original project.")),
+            label(L10n.tr("厦门渊水知月信息科技有限公司")),
+            label("https://fathomoon.com · feedback@fathomoon.com", secondary: true),
+            label(L10n.tr("A native macOS clipboard manager. Not affiliated with or endorsed by Ditto."), secondary: true),
+            row(site, privacy, mail),
             label(L10n.tr("%lld clips saved.", db.clipCount), secondary: true),
         ])
     }

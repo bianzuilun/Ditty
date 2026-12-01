@@ -10,7 +10,7 @@ Ditty saves everything you copy and lets you paste any of it back later. Press t
 
 > **Status: early release.** It works for daily use on the author's Mac, but it is new. Please [open an issue](../../issues) if something breaks.
 
-Ditty is not affiliated with or endorsed by Ditto or its author, Scott Brogden. It is a separate program written from scratch in Swift; it borrows Ditto's look, defaults and way of working because people moving from Windows keep asking for exactly that.
+Published by [Xiamen Yuanshui Zhiyue Information Technology Co., Ltd.](https://fathomoon.com). Not affiliated with or endorsed by Ditto — a separate native macOS clipboard manager.
 
 ## Features
 
@@ -96,10 +96,14 @@ English · 简体中文 · हिन्दी · Español · Français · الع
 - Arabic and Urdu switch the interface to right-to-left layout automatically.
 - Translations live in `Resources/<code>.lproj/Localizable.strings`, one table per language; English strings double as the lookup keys, so a missing entry falls back to English. After adding or editing a language, run `python3 scripts/validate_l10n.py` to check keys and printf-style placeholders against English.
 
-## Support
+## Support & privacy
 
-Ditty is free. If it saves you time, you can [buy me a coffee](https://buymeacoffee.com/ahmedchemkC) ☕
+- Website: https://fathomoon.com
+- Feedback: feedback@fathomoon.com
+- Privacy policy: https://fathomoon.com/privacy
+
+Clipboard data stays on your Mac and is not uploaded.
 
 ## License
 
-[GPL-3.0](LICENSE), the same licence as Ditto.
+[GPL-3.0](LICENSE).

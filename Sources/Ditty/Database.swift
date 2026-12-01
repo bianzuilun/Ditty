@@ -29,6 +29,23 @@ struct ClipFormat {
 
 enum StickyMode { case top, last, none }
 
+/// Full row used to restore a clip after undo of a delete.
+struct ClipSnapshot {
+    var id: Int64
+    var date: Int64
+    var text: String
+    var shortCut: Int64
+    var dontAutoDelete: Bool
+    var crc: Int64?
+    var isGroup: Bool
+    var parentID: Int64
+    var quickPasteText: String
+    var clipOrder: Double?
+    var stickyClipOrder: Double?
+    var lastPasteDate: Int64?
+    var formats: [ClipFormat]
+}
+
 /// SQLite store. The schema follows Ditto's: a Main row per clip and a Data row per clipboard format.
 final class Database {
     static let rootID: Int64 = -1
@@ -242,6 +259,43 @@ final class Database {
         return sqlite3_last_insert_rowid(db)
     }
 
+    /// Snapshot rows (including format blobs) before a delete so undo can put them back.
+    func snapshots(for ids: [Int64]) -> [ClipSnapshot] {
+        var result: [ClipSnapshot] = []
+        for id in ids {
+            run("""
+                SELECT lID, lDate, mText, lShortCut, lDontAutoDelete, CRC, bIsGroup, lParentID,
+                       QuickPasteText, clipOrder, stickyClipOrder, lastPasteDate
+                FROM Main WHERE lID = ?
+                """, [id]) { s in
+                let crcNull = sqlite3_column_type(s, 5) == SQLITE_NULL
+                let orderNull = sqlite3_column_type(s, 9) == SQLITE_NULL
+                let stickyNull = sqlite3_column_type(s, 10) == SQLITE_NULL
+                let pasteNull = sqlite3_column_type(s, 11) == SQLITE_NULL
+                result.append(ClipSnapshot(
+                    id: sqlite3_column_int64(s, 0),
+                    date: sqlite3_column_int64(s, 1),
+                    text: Self.string(s, 2),
+                    shortCut: sqlite3_column_int64(s, 3),
+                    dontAutoDelete: sqlite3_column_int64(s, 4) != 0,
+                    crc: crcNull ? nil : sqlite3_column_int64(s, 5),
+                    isGroup: sqlite3_column_int64(s, 6) != 0,
+                    parentID: sqlite3_column_int64(s, 7),
+                    quickPasteText: Self.string(s, 8),
+                    clipOrder: orderNull ? nil : sqlite3_column_double(s, 9),
+                    stickyClipOrder: stickyNull ? nil : sqlite3_column_double(s, 10),
+                    lastPasteDate: pasteNull ? nil : sqlite3_column_int64(s, 11),
+                    formats: []
+                ))
+            }
+            if var last = result.last {
+                last.formats = formats(id)
+                result[result.count - 1] = last
+            }
+        }
+        return result
+    }
+
     /// Deleting a group keeps its clips, moving them back to the main list.
     func delete(_ ids: [Int64]) {
         exec("BEGIN")
@@ -249,6 +303,29 @@ final class Database {
             run("UPDATE Main SET lParentID = -1 WHERE lParentID = ?", [id])
             run("DELETE FROM Data WHERE lParentID = ?", [id])
             run("DELETE FROM Main WHERE lID = ?", [id])
+        }
+        exec("COMMIT")
+    }
+
+    /// Restores clips previously captured with `snapshots(for:)`, keeping original IDs when free.
+    func restore(_ snapshots: [ClipSnapshot]) {
+        guard !snapshots.isEmpty else { return }
+        exec("BEGIN")
+        for snap in snapshots {
+            run("""
+                INSERT OR REPLACE INTO Main(
+                    lID, lDate, mText, lShortCut, lDontAutoDelete, CRC, bIsGroup, lParentID,
+                    QuickPasteText, clipOrder, stickyClipOrder, lastPasteDate
+                ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, [
+                    snap.id, snap.date, snap.text, snap.shortCut, snap.dontAutoDelete, snap.crc,
+                    snap.isGroup, snap.parentID, snap.quickPasteText, snap.clipOrder,
+                    snap.stickyClipOrder, snap.lastPasteDate,
+                ])
+            run("DELETE FROM Data WHERE lParentID = ?", [snap.id])
+            for f in snap.formats {
+                run("INSERT INTO Data(lParentID, strClipBoardFormat, ooData) VALUES(?, ?, ?)", [snap.id, f.type, f.data])
+            }
         }
         exec("COMMIT")
     }

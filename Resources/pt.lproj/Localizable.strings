@@ -164,3 +164,21 @@
 "Type shortcut…" = "Digite o atalho…";
 "Key %lld" = "Tecla %lld";
 "Space" = "Espaço";
+
+/* Save / undo */
+"Save to Disk…" = "Salvar no disco…";
+"Undo Delete" = "Desfazer exclusão";
+"Save" = "Salvar";
+"Choose a folder to save the selected clips" = "Escolha uma pasta para salvar os itens selecionados";
+
+/* Publisher / shortcuts help */
+"Select all clips" = "Selecionar todos os itens";
+"Save the selected clips to disk" = "Salvar os itens selecionados no disco";
+"Undo the last delete" = "Desfazer a última exclusão";
+"Redo the last delete" = "Refazer a última exclusão";
+"Published by Xiamen Yuanshui Zhiyue Information Technology Co., Ltd." = "Publicado por Xiamen Yuanshui Zhiyue Information Technology Co., Ltd.";
+"厦门渊水知月信息科技有限公司" = "厦门渊水知月信息科技有限公司";
+"A native macOS clipboard manager. Not affiliated with or endorsed by Ditto." = "Gerenciador de área de transferência nativo para macOS. Não afiliado nem endossado pelo Ditto.";
+"Website" = "Site";
+"Privacy Policy" = "Política de Privacidade";
+"Feedback" = "Feedback";

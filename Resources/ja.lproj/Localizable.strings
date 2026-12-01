@@ -164,3 +164,21 @@
 "Type shortcut…" = "ショートカットを入力…";
 "Key %lld" = "キー %lld";
 "Space" = "スペース";
+
+/* Save / undo */
+"Save to Disk…" = "ディスクに保存…";
+"Undo Delete" = "削除を取り消す";
+"Save" = "保存";
+"Choose a folder to save the selected clips" = "選択したクリップの保存先フォルダを選んでください";
+
+/* Publisher / shortcuts help */
+"Select all clips" = "すべての項目を選択";
+"Save the selected clips to disk" = "選択した項目をディスクに保存";
+"Undo the last delete" = "直前の削除を取り消す";
+"Redo the last delete" = "直前の削除をやり直す";
+"Published by Xiamen Yuanshui Zhiyue Information Technology Co., Ltd." = "発行元: Xiamen Yuanshui Zhiyue Information Technology Co., Ltd.";
+"厦门渊水知月信息科技有限公司" = "厦门渊水知月信息科技有限公司";
+"A native macOS clipboard manager. Not affiliated with or endorsed by Ditto." = "ネイティブ macOS クリップボードマネージャー。Ditto とは提携・承認関係にありません。";
+"Website" = "ウェブサイト";
+"Privacy Policy" = "プライバシーポリシー";
+"Feedback" = "フィードバック";

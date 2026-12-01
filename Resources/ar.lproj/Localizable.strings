@@ -164,3 +164,21 @@
 "Type shortcut…" = "اضغط الاختصار…";
 "Key %lld" = "مفتاح %lld";
 "Space" = "مسافة";
+
+/* Save / undo */
+"Save to Disk…" = "حفظ إلى القرص…";
+"Undo Delete" = "التراجع عن الحذف";
+"Save" = "حفظ";
+"Choose a folder to save the selected clips" = "اختر مجلدًا لحفظ العناصر المحددة";
+
+/* Publisher / shortcuts help */
+"Select all clips" = "تحديد كل العناصر";
+"Save the selected clips to disk" = "حفظ العناصر المحددة إلى القرص";
+"Undo the last delete" = "التراجع عن آخر حذف";
+"Redo the last delete" = "إعادة آخر حذف";
+"Published by Xiamen Yuanshui Zhiyue Information Technology Co., Ltd." = "الناشر: Xiamen Yuanshui Zhiyue Information Technology Co., Ltd.";
+"厦门渊水知月信息科技有限公司" = "厦门渊水知月信息科技有限公司";
+"A native macOS clipboard manager. Not affiliated with or endorsed by Ditto." = "مدير حافظة أصلي لنظام macOS. غير مرتبط بـ Ditto ولا يحظى بتأييده.";
+"Website" = "الموقع";
+"Privacy Policy" = "سياسة الخصوصية";
+"Feedback" = "ملاحظات";

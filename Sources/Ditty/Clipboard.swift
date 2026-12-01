@@ -168,14 +168,76 @@ enum Paster {
 
     static var canSendKeys: Bool { AXIsProcessTrusted() }
 
-    /// Sends Cmd+V to the frontmost app. Needs the Accessibility permission.
-    static func sendPaste() {
-        let source = CGEventSource(stateID: .combinedSessionState)
+    /// The focused UI element in the frontmost app, when Accessibility is granted.
+    static func focusedElement() -> AXUIElement? {
+        guard AXIsProcessTrusted() else { return nil }
+        let system = AXUIElementCreateSystemWide()
+        AXUIElementSetMessagingTimeout(system, 0.25)
+        var focused: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(system, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
+              let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() else { return nil }
+        return (focused as! AXUIElement)
+    }
+
+    /// Sends Cmd+V. Prefers the target process so the event is not lost after a nonactivating panel steals key.
+    static func sendPaste(to pid: pid_t? = nil) {
+        // hidSystemState behaves more like a real keypress than combinedSessionState.
+        let source = CGEventSource(stateID: .hidSystemState)
+        source?.localEventsSuppressionInterval = 0
         for down in [true, false] {
-            let event = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: down)
-            event?.flags = .maskCommand
-            event?.post(tap: .cghidEventTap)
+            guard let event = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: down) else { continue }
+            event.flags = .maskCommand
+            if let pid, pid > 0 {
+                event.postToPid(pid)
+            } else {
+                event.post(tap: .cghidEventTap)
+            }
         }
+    }
+
+    /// Inserts plain text into a focused AX element by replacing the selected range.
+    @discardableResult
+    static func insertText(_ text: String, into element: AXUIElement) -> Bool {
+        guard AXIsProcessTrusted(), !text.isEmpty else { return false }
+        var rangeRef: CFTypeRef?
+        var location = 0
+        var length = 0
+        if AXUIElementCopyAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, &rangeRef) == .success,
+           let rangeRef, CFGetTypeID(rangeRef) == AXValueGetTypeID() {
+            var cfRange = CFRange()
+            if AXValueGetValue(rangeRef as! AXValue, .cfRange, &cfRange) {
+                location = cfRange.location
+                length = cfRange.length
+            }
+        }
+        var valueRef: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXValueAttribute as CFString, &valueRef) == .success,
+              let existing = valueRef as? String else {
+            return AXUIElementSetAttributeValue(element, kAXValueAttribute as CFString, text as CFTypeRef) == .success
+        }
+        // If Cmd+V already pasted our text, the selection often sits just after it — skip to avoid doubling.
+        if location >= text.count {
+            let start = existing.index(existing.startIndex, offsetBy: location - text.count)
+            let end = existing.index(start, offsetBy: text.count)
+            if String(existing[start..<end]) == text { return false }
+        }
+        let start = existing.index(existing.startIndex, offsetBy: min(location, existing.count))
+        let end = existing.index(start, offsetBy: min(length, existing.distance(from: start, to: existing.endIndex)))
+        let updated = existing.replacingCharacters(in: start..<end, with: text)
+        guard AXUIElementSetAttributeValue(element, kAXValueAttribute as CFString, updated as CFTypeRef) == .success else { return false }
+        var newRange = CFRange(location: location + text.count, length: 0)
+        if let axRange = AXValueCreate(.cfRange, &newRange) {
+            AXUIElementSetAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, axRange)
+        }
+        return true
+    }
+
+    /// Like `insertText`, but also tries `kAXSelectedTextAttribute` when Value is not writable.
+    @discardableResult
+    static func insertTextIfEmptySelection(_ text: String, into element: AXUIElement) -> Bool {
+        if insertText(text, into: element) { return true }
+        guard AXIsProcessTrusted(), !text.isEmpty else { return false }
+        return AXUIElementSetAttributeValue(element, kAXSelectedTextAttribute as CFString, text as CFTypeRef) == .success
     }
 
     static func requestAccessibility() {
@@ -185,13 +247,7 @@ enum Paster {
 
     /// Screen rectangle (Cocoa coordinates) of the text caret in the focused app, when it exposes one.
     static func caretRect() -> NSRect? {
-        guard AXIsProcessTrusted() else { return nil }
-        let system = AXUIElementCreateSystemWide()
-        AXUIElementSetMessagingTimeout(system, 0.25)
-        var focused: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(system, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
-              let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() else { return nil }
-        let element = focused as! AXUIElement
+        guard let element = focusedElement() else { return nil }
         var range: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, &range) == .success, let range else { return nil }
         var bounds: CFTypeRef?

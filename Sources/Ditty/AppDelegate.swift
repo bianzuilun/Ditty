@@ -189,7 +189,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Without the Accessibility permission macOS drops the simulated Cmd+V, so say so instead of failing silently.
+    /// Re-prompts after a rebuild when the ad-hoc signature changes and trust is lost.
     func explainAccessibility() {
+        if Paster.canSendKeys {
+            accessibilityExplained = false
+            return
+        }
         guard !accessibilityExplained else { return }
         accessibilityExplained = true
         let alert = NSAlert()

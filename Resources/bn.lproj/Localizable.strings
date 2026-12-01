@@ -164,3 +164,21 @@
 "Type shortcut…" = "শর্টকাট চাপুন…";
 "Key %lld" = "কী %lld";
 "Space" = "স্পেস";
+
+/* Save / undo */
+"Save to Disk…" = "ডিস্কে সংরক্ষণ…";
+"Undo Delete" = "মুছে ফেলা পূর্বাবস্থায় ফিরুন";
+"Save" = "সংরক্ষণ";
+"Choose a folder to save the selected clips" = "নির্বাচিত ক্লিপ সংরক্ষণের জন্য একটি ফোল্ডার বেছে নিন";
+
+/* Publisher / shortcuts help */
+"Select all clips" = "সব আইটেম নির্বাচন করুন";
+"Save the selected clips to disk" = "নির্বাচিত আইটেম ডিস্কে সংরক্ষণ করুন";
+"Undo the last delete" = "শেষ মুছে ফেলা পূর্বাবস্থায় ফিরুন";
+"Redo the last delete" = "শেষ মুছে ফেলা আবার করুন";
+"Published by Xiamen Yuanshui Zhiyue Information Technology Co., Ltd." = "প্রকাশক: Xiamen Yuanshui Zhiyue Information Technology Co., Ltd.";
+"厦门渊水知月信息科技有限公司" = "厦门渊水知月信息科技有限公司";
+"A native macOS clipboard manager. Not affiliated with or endorsed by Ditto." = "নেটিভ macOS ক্লিপবোর্ড ম্যানেজার। Ditto-এর সঙ্গে অনুমোদিত বা সমর্থিত নয়।";
+"Website" = "ওয়েবসাইট";
+"Privacy Policy" = "গোপনীয়তা নীতি";
+"Feedback" = "মতামত";

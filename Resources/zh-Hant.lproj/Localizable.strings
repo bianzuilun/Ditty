@@ -164,3 +164,21 @@
 "Type shortcut…" = "按下快速鍵…";
 "Key %lld" = "按鍵 %lld";
 "Space" = "空白鍵";
+
+/* Save / undo */
+"Save to Disk…" = "儲存到磁碟…";
+"Undo Delete" = "還原刪除";
+"Save" = "儲存";
+"Choose a folder to save the selected clips" = "選擇用於儲存所選項目的資料夾";
+
+/* Publisher / shortcuts help */
+"Select all clips" = "全選所有項目";
+"Save the selected clips to disk" = "將所選項目儲存到磁碟";
+"Undo the last delete" = "還原上次刪除";
+"Redo the last delete" = "重做上次刪除";
+"Published by Xiamen Yuanshui Zhiyue Information Technology Co., Ltd." = "由廈門淵水知月信息科技有限公司發佈";
+"厦门渊水知月信息科技有限公司" = "廈門淵水知月信息科技有限公司";
+"A native macOS clipboard manager. Not affiliated with or endorsed by Ditto." = "原生 macOS 剪貼簿管理器。與 Ditto 無關聯，亦未獲其背書。";
+"Website" = "官方網站";
+"Privacy Policy" = "隱私權政策";
+"Feedback" = "意見回饋";

@@ -10,7 +10,7 @@ Ditty 会保存你复制过的内容，之后可随时再贴回去。按下快�
 
 > **状态：早期版本。** 作者在自己的 Mac 上日常可用，但项目仍较新。若有问题，请[提交 Issue](../../issues)。
 
-Ditty 与 Ditto 及其作者 Scott Brogden 无关联，也未获其背书。这是用 Swift 从零编写的独立程序；借鉴 Ditto 的外观、默认设置与交互，是因为从 Windows 迁过来的用户常希望得到同样的体验。
+由[厦门渊水知月信息科技有限公司](https://fathomoon.com)发布。与 Ditto 无关联，也未获其背书；独立的原生 macOS 剪贴板管理器。
 
 ## 功能
 
@@ -96,10 +96,14 @@ English · 简体中文 · हिन्दी · Español · Français · الع
 - 阿拉伯语与乌尔都语会自动切换为从右到左布局。
 - 翻译文件位于 `Resources/<code>.lproj/Localizable.strings`，每种语言一张表；英文字符串同时作为查找键，缺失条目会回退到英文。添加或编辑语言后，运行 `python3 scripts/validate_l10n.py`，可对照英文检查键名与 printf 风格占位符。
 
-## 支持
+## 支持与隐私
 
-Ditty 免费使用。若它帮你节省了时间，可以[请我喝杯咖啡](https://buymeacoffee.com/ahmedchemkC) ☕
+- 官网：https://fathomoon.com
+- 反馈：feedback@fathomoon.com
+- 隐私政策：https://fathomoon.com/privacy
+
+剪贴板数据仅保存在本机，不会上传。
 
 ## 许可证
 
-[GPL-3.0](LICENSE)，与 Ditto 相同。
+[GPL-3.0](LICENSE)。

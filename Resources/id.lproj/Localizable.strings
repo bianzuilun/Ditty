@@ -164,3 +164,21 @@
 "Type shortcut…" = "Tekan pintasan…";
 "Key %lld" = "Tombol %lld";
 "Space" = "Spasi";
+
+/* Save / undo */
+"Save to Disk…" = "Simpan ke Disk…";
+"Undo Delete" = "Batalkan Penghapusan";
+"Save" = "Simpan";
+"Choose a folder to save the selected clips" = "Pilih folder untuk menyimpan klip yang dipilih";
+
+/* Publisher / shortcuts help */
+"Select all clips" = "Pilih semua item";
+"Save the selected clips to disk" = "Simpan item terpilih ke disk";
+"Undo the last delete" = "Urungkan penghapusan terakhir";
+"Redo the last delete" = "Ulangi penghapusan terakhir";
+"Published by Xiamen Yuanshui Zhiyue Information Technology Co., Ltd." = "Diterbitkan oleh Xiamen Yuanshui Zhiyue Information Technology Co., Ltd.";
+"厦门渊水知月信息科技有限公司" = "厦门渊水知月信息科技有限公司";
+"A native macOS clipboard manager. Not affiliated with or endorsed by Ditto." = "Pengelola papan klip macOS native. Tidak berafiliasi dengan atau didukung oleh Ditto.";
+"Website" = "Situs web";
+"Privacy Policy" = "Kebijakan Privasi";
+"Feedback" = "Masukan";

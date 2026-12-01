@@ -164,3 +164,21 @@
 "Type shortcut…" = "Задайте сочетание…";
 "Key %lld" = "Клавиша %lld";
 "Space" = "Пробел";
+
+/* Save / undo */
+"Save to Disk…" = "Сохранить на диск…";
+"Undo Delete" = "Отменить удаление";
+"Save" = "Сохранить";
+"Choose a folder to save the selected clips" = "Выберите папку для сохранения выбранных записей";
+
+/* Publisher / shortcuts help */
+"Select all clips" = "Выбрать все записи";
+"Save the selected clips to disk" = "Сохранить выбранные записи на диск";
+"Undo the last delete" = "Отменить последнее удаление";
+"Redo the last delete" = "Повторить последнее удаление";
+"Published by Xiamen Yuanshui Zhiyue Information Technology Co., Ltd." = "Издатель: Xiamen Yuanshui Zhiyue Information Technology Co., Ltd.";
+"厦门渊水知月信息科技有限公司" = "厦门渊水知月信息科技有限公司";
+"A native macOS clipboard manager. Not affiliated with or endorsed by Ditto." = "Нативный менеджер буфера обмена для macOS. Не связан с Ditto и не одобрен им.";
+"Website" = "Сайт";
+"Privacy Policy" = "Политика конфиденциальности";
+"Feedback" = "Обратная связь";
