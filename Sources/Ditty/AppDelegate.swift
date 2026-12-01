@@ -9,7 +9,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var optionsWindow: OptionsWindowController?
     private var propertiesWindow: PropertiesWindowController?
-    private var accessibilityExplained = false
+    /// Debounce the Accessibility alert so a held Enter does not stack dialogs.
+    private var lastAccessibilityPromptAt = Date.distantPast
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let args = CommandLine.arguments
@@ -190,14 +191,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Without the Accessibility permission macOS drops the simulated Cmd+V, so say so instead of failing silently.
-    /// Re-prompts after a rebuild when the ad-hoc signature changes and trust is lost.
+    /// Always re-prompts when trust is missing (rebuilds / removing Ditty from Accessibility used to stay silent).
     func explainAccessibility() {
-        if Paster.canSendKeys {
-            accessibilityExplained = false
-            return
-        }
-        guard !accessibilityExplained else { return }
-        accessibilityExplained = true
+        if Paster.canSendKeys { return }
+
+        // Ask macOS to show the system Accessibility dialog / re-list this build.
+        Paster.requestAccessibility()
+
+        let now = Date()
+        guard now.timeIntervalSince(lastAccessibilityPromptAt) > 2 else { return }
+        lastAccessibilityPromptAt = now
+
         let alert = NSAlert()
         alert.messageText = L10n.tr("Ditty needs the Accessibility permission to paste for you")
         alert.informativeText = L10n.tr("The clip is on your clipboard, so you can press ⌘V yourself right now.\n\nTo let Ditty paste automatically, turn on Ditty under System Settings → Privacy & Security → Accessibility.")

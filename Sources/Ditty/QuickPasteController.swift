@@ -422,36 +422,40 @@ final class QuickPasteController: NSObject, NSTableViewDataSource, NSTableViewDe
 
         let keepOpen = S.alwaysOnTop
         let target = previousApp
-        // Always drop key status first: a nonactivating panel still steals the key window.
+        // Drop the key panel first so Cmd+V can land in the previous app.
+        // Avoid NSApp.hide — it races with activate and often leaves the field without focus.
         descriptionWindow.hide()
         panel.orderOut(nil)
-        // Clear our own activation so the previous app can become frontmost reliably.
-        if NSApp.isActive {
-            NSApp.hide(nil)
-        }
 
         guard Paster.canSendKeys else {
+            // Hand focus back so the user can press ⌘V immediately while we explain.
+            activatePreviousApp()
             if keepOpen { showAfterPaste(makeKey: false) }
             AppDelegate.shared.explainAccessibility()
             return
         }
 
         activatePreviousApp()
-        waitUntilFrontmost(target, timeout: 0.5) { [weak self] in
+        waitUntilFrontmost(target, timeout: 0.6) { [weak self] in
             guard let self else { return }
-            if let target, !target.isTerminated, !target.isActive {
-                self.activatePreviousApp()
-            }
-            // Cmd+V only — do not rewrite the field via AX afterwards; that jumps the caret to the start.
-            let pid = target?.processIdentifier
-            if let pid, pid > 0 {
-                Paster.sendPaste(to: pid)
-            } else {
-                Paster.sendPaste(to: nil)
-            }
-            if keepOpen {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                    self.showAfterPaste(makeKey: false)
+            self.activatePreviousApp()
+            // Brief settle so the previous app restores first-responder after the panel dismisses.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
+                guard let self else { return }
+                if let target, !target.isTerminated, !target.isActive {
+                    self.activatePreviousApp()
+                }
+                // Cmd+V only — do not rewrite the field via AX afterwards; that jumps the caret to the start.
+                let pid = target?.processIdentifier
+                if let pid, pid > 0 {
+                    Paster.sendPaste(to: pid)
+                } else {
+                    Paster.sendPaste(to: nil)
+                }
+                if keepOpen {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                        self.showAfterPaste(makeKey: false)
+                    }
                 }
             }
         }
