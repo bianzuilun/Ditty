@@ -28,13 +28,21 @@ final class GlyphButton: NSView {
     }
 }
 
-/// Ditto's caption: a strip down the right edge with close and roll-up buttons and the rotated title.
+/// Ditto's caption: a strip down the right edge with close, roll-up and pin buttons and the rotated title.
 final class CaptionView: NSView {
     var onClose: (() -> Void)?
     var onRollUp: (() -> Void)?
+    var onPin: (() -> Void)?
     var rolledUp = false { didSet { needsDisplay = true } }
+    var pinned = false {
+        didSet {
+            needsDisplay = true
+            toolTip = L10n.tr("Always on Top")
+        }
+    }
 
     private let buttonSize = Theme.captionSize
+    private var buttonsHeight: CGFloat { buttonSize * 3 + 6 }
 
     override var isFlipped: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -43,7 +51,7 @@ final class CaptionView: NSView {
         Theme.captionBG.setFill()
         bounds.fill()
         Theme.captionButtons.setFill()
-        NSRect(x: 0, y: 0, width: bounds.width, height: buttonSize * 2 + 4).fill()
+        NSRect(x: 0, y: 0, width: bounds.width, height: buttonsHeight).fill()
 
         Theme.captionGlyph.setStroke()
         let cx = bounds.midX
@@ -67,16 +75,41 @@ final class CaptionView: NSView {
         }
         chevrons.stroke()
 
+        drawPin(at: NSPoint(x: cx, y: buttonSize * 2.5 + 4), filled: pinned)
+
         let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 15), .foregroundColor: Theme.captionText]
         let title = NSAttributedString(string: "Ditty", attributes: attrs)
         let size = title.size()
         NSGraphicsContext.saveGraphicsState()
         let t = NSAffineTransform()
-        t.translateX(by: bounds.midX + size.height / 2, yBy: buttonSize * 2 + 12)
+        t.translateX(by: bounds.midX + size.height / 2, yBy: buttonsHeight + 8)
         t.rotate(byDegrees: 90)
         t.concat()
         title.draw(at: .zero)
         NSGraphicsContext.restoreGraphicsState()
+    }
+
+    private func drawPin(at center: NSPoint, filled: Bool) {
+        let color = filled ? Theme.accent : Theme.captionGlyph
+        color.setStroke()
+        color.setFill()
+        let path = NSBezierPath()
+        path.lineWidth = 1.2
+        path.lineCapStyle = .round
+        path.lineJoinStyle = .round
+        // Simple pin: diamond head + stem.
+        path.move(to: NSPoint(x: center.x, y: center.y - 6))
+        path.line(to: NSPoint(x: center.x + 4, y: center.y - 1))
+        path.line(to: NSPoint(x: center.x, y: center.y + 2))
+        path.line(to: NSPoint(x: center.x - 4, y: center.y - 1))
+        path.close()
+        if filled { path.fill() } else { path.stroke() }
+        let stem = NSBezierPath()
+        stem.lineWidth = 1.2
+        stem.lineCapStyle = .round
+        stem.move(to: NSPoint(x: center.x, y: center.y + 2))
+        stem.line(to: NSPoint(x: center.x, y: center.y + 7))
+        stem.stroke()
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -85,6 +118,8 @@ final class CaptionView: NSView {
             onClose?()
         } else if p.y <= buttonSize * 2 + 4 {
             onRollUp?()
+        } else if p.y <= buttonsHeight {
+            onPin?()
         } else {
             window?.performDrag(with: event)
         }

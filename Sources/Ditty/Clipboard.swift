@@ -15,6 +15,12 @@ final class ClipboardMonitor {
         "com.agilebits.onepassword", "de.petermaurer.TransientPasteboardType",
     ]
     private static let maxClipBytes = 30 * 1024 * 1024
+    private static let imageExtensions: Set<String> = [
+        "png", "jpg", "jpeg", "gif", "tif", "tiff", "bmp", "webp", "heic", "heif", "ico",
+    ]
+    /// Apps like QQ often bump the pasteboard twice: image data first, then a temp file URL.
+    private static let imageFileSuppressWindow: TimeInterval = 1.2
+    private var recentImageCaptureAt: Date?
 
     init(db: Database) { self.db = db }
 
@@ -39,39 +45,96 @@ final class ClipboardMonitor {
         let types = Set((pb.types ?? []).map(\.rawValue))
         guard types.isDisjoint(with: Self.ignoredTypes) else { return }
 
+        let fileURLs: [URL] = {
+            guard S.saveFiles else { return [] }
+            return (pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]) ?? []
+        }()
+        let png = S.saveImages ? Self.pngData(from: pb) : nil
+
+        // QQ and similar apps put both image bytes and a temp/cache file URL on the board.
+        // Prefer the image; the path-only follow-up is useless in the history.
+        if let png, !fileURLs.isEmpty, Self.shouldPreferImage(over: fileURLs) {
+            saveImageClip(png)
+            return
+        }
+
+        if !fileURLs.isEmpty {
+            if png == nil, shouldSuppressImageFileFollowUp(fileURLs) { return }
+            let text = fileURLs.map(\.path).joined(separator: "\n")
+            let formats = [ClipFormat(type: ClipFormat.files, data: Data(text.utf8))]
+            finishCapture(text: text, formats: formats, hashSource: Data(("files:" + text).utf8))
+            return
+        }
+
         var formats: [ClipFormat] = []
         var text = ""
         var hashSource: Data?
 
-        if S.saveFiles,
-           let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty {
-            text = urls.map(\.path).joined(separator: "\n")
-            formats.append(ClipFormat(type: ClipFormat.files, data: Data(text.utf8)))
-            hashSource = Data(("files:" + text).utf8)
-        } else {
-            if S.saveText, let s = pb.string(forType: .string), !s.isEmpty {
-                text = s
-                formats.append(ClipFormat(type: ClipFormat.text, data: Data(s.utf8)))
-                hashSource = Data(s.utf8)
+        if S.saveText, let s = pb.string(forType: .string), !s.isEmpty {
+            // Plain-text path alongside image bytes is the same dual-write pattern.
+            if let png, Self.isImagePath(s) {
+                saveImageClip(png)
+                return
             }
-            if S.saveRTF, let d = pb.data(forType: .rtf) { formats.append(ClipFormat(type: ClipFormat.rtf, data: d)) }
-            if S.saveHTML, let d = pb.data(forType: .html) { formats.append(ClipFormat(type: ClipFormat.html, data: d)) }
-            if S.saveImages, let png = Self.pngData(from: pb) {
-                formats.append(ClipFormat(type: ClipFormat.png, data: png))
-                if text.isEmpty {
-                    let size = NSBitmapImageRep(data: png).map { "\($0.pixelsWide) x \($0.pixelsHigh)" } ?? ""
-                    text = L10n.tr("Image %@", size)
-                    hashSource = png
-                }
+            text = s
+            formats.append(ClipFormat(type: ClipFormat.text, data: Data(s.utf8)))
+            hashSource = Data(s.utf8)
+        }
+        if S.saveRTF, let d = pb.data(forType: .rtf) { formats.append(ClipFormat(type: ClipFormat.rtf, data: d)) }
+        if S.saveHTML, let d = pb.data(forType: .html) { formats.append(ClipFormat(type: ClipFormat.html, data: d)) }
+        if let png {
+            formats.append(ClipFormat(type: ClipFormat.png, data: png))
+            if text.isEmpty {
+                saveImageClip(png)
+                return
             }
         }
 
         guard let hashSource, formats.contains(where: { $0.type != ClipFormat.rtf && $0.type != ClipFormat.html }) else { return }
-        guard formats.reduce(0, { $0 + $1.data.count }) <= Self.maxClipBytes else { return }
+        finishCapture(text: text, formats: formats, hashSource: hashSource)
+    }
 
+    private func saveImageClip(_ png: Data) {
+        let size = NSBitmapImageRep(data: png).map { "\($0.pixelsWide) x \($0.pixelsHigh)" } ?? ""
+        let text = L10n.tr("Image %@", size)
+        recentImageCaptureAt = Date()
+        finishCapture(text: text, formats: [ClipFormat(type: ClipFormat.png, data: png)], hashSource: png)
+    }
+
+    private func finishCapture(text: String, formats: [ClipFormat], hashSource: Data) {
+        guard formats.reduce(0, { $0 + $1.data.count }) <= Self.maxClipBytes else { return }
         let id = db.addClip(text: text, formats: formats, crc: Database.crc(hashSource))
         db.trim(maxEntries: S.maxEntriesEnabled ? S.maxEntries : nil, expireDays: S.expireEnabled ? S.expireDays : nil)
         onNewClip?(id)
+    }
+
+    /// True when every URL is an image file under a temp/cache/app-container path (not a Finder file copy).
+    private static func shouldPreferImage(over urls: [URL]) -> Bool {
+        !urls.isEmpty && urls.allSatisfy { isTransientImageFile($0) }
+    }
+
+    private func shouldSuppressImageFileFollowUp(_ urls: [URL]) -> Bool {
+        guard let at = recentImageCaptureAt,
+              Date().timeIntervalSince(at) < Self.imageFileSuppressWindow,
+              !urls.isEmpty,
+              urls.allSatisfy({ Self.isImagePath($0.path) }) else { return false }
+        return true
+    }
+
+    private static func isImagePath(_ path: String) -> Bool {
+        imageExtensions.contains((path as NSString).pathExtension.lowercased())
+    }
+
+    private static func isTransientImageFile(_ url: URL) -> Bool {
+        guard isImagePath(url.path) else { return false }
+        let path = url.path
+        if path.hasPrefix(NSTemporaryDirectory()) { return true }
+        let markers = [
+            "/tmp/", "/var/folders/", "/Containers/", "/Caches/",
+            "/nt_data/Pic/", "/Application Support/QQ/", "/Application Support/WeChat/",
+            "/Application Support/微信/",
+        ]
+        return markers.contains { path.contains($0) }
     }
 
     private static func pngData(from pb: NSPasteboard) -> Data? {
