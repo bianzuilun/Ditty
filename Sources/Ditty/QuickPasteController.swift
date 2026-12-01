@@ -63,6 +63,8 @@ final class QuickPasteController: NSObject, NSTableViewDataSource, NSTableViewDe
         chrome.searchBox.onClear = { [weak self] in self?.setSearch("") }
         chrome.caption.onClose = { [weak self] in self?.hide() }
         chrome.caption.onRollUp = { [weak self] in self?.toggleRollUp() }
+        chrome.caption.onPin = { [weak self] in self?.togglePinned() }
+        chrome.caption.pinned = S.alwaysOnTop
         chrome.moreButton.onClick = { [weak self] in
             guard let self else { return }
             self.popUp(self.contextMenu(forRow: nil), from: self.chrome.moreButton)
@@ -102,6 +104,10 @@ final class QuickPasteController: NSObject, NSTableViewDataSource, NSTableViewDe
     }
 
     func show() {
+        // Snapshot the app we will paste into before this panel takes the key window.
+        if let front = NSWorkspace.shared.frontmostApplication, front != .current {
+            previousApp = front
+        }
         if rolledUpFrom != nil { toggleRollUp() }
         currentGroup = Database.rootID
         searchField.stringValue = ""
@@ -116,11 +122,17 @@ final class QuickPasteController: NSObject, NSTableViewDataSource, NSTableViewDe
         panel.makeFirstResponder(searchField)
     }
 
-    /// `returnFocus` hands the keyboard back to the previous app when Ditty itself had become active.
+    /// `returnFocus` hands the keyboard back to the previous app.
     func hide(returnFocus: Bool = true) {
         descriptionWindow.hide()
         panel.orderOut(nil)
-        if returnFocus, NSApp.isActive { previousApp?.activate() }
+        if returnFocus { activatePreviousApp() }
+    }
+
+    /// Bring the app that owned the text field back to the front so Cmd+V lands there.
+    private func activatePreviousApp() {
+        guard let app = previousApp, !app.isTerminated else { return }
+        app.activate(options: [.activateIgnoringOtherApps])
     }
 
     private func positionWindow() {
@@ -190,6 +202,7 @@ final class QuickPasteController: NSObject, NSTableViewDataSource, NSTableViewDe
         tableView.rowHeight = ClipCellView.rowHeight
         tableView.backgroundColor = Theme.windowBG
         chrome.scrollView.backgroundColor = Theme.windowBG
+        chrome.caption.pinned = S.alwaysOnTop
         updateSearchBox()
         thumbnails.removeAllObjects()
         chrome.needsDisplay = true
@@ -197,6 +210,12 @@ final class QuickPasteController: NSObject, NSTableViewDataSource, NSTableViewDe
         chrome.groupButton.needsDisplay = true
         chrome.moreButton.needsDisplay = true
         reload()
+    }
+
+    private func togglePinned() {
+        S.alwaysOnTop.toggle()
+        chrome.caption.pinned = S.alwaysOnTop
+        AppDelegate.shared.settingsChanged()
     }
 
     private func updateSearchBox() {
@@ -366,23 +385,43 @@ final class QuickPasteController: NSObject, NSTableViewDataSource, NSTableViewDe
         guard items.contains(where: { !$0.isGroup }) else { return }
         copyToClipboard(items, plainText: plainText, transform: transform)
 
-        let wasActive = NSApp.isActive
-        if S.alwaysOnTop {
-            // Stay on screen but hand keyboard focus back, so the paste lands in the other app.
-            panel.orderOut(nil)
-            panel.orderFrontRegardless()
-            if wasActive { previousApp?.activate() }
-            reload()
-        } else {
-            hide()
-        }
+        let keepOpen = S.alwaysOnTop
+        let target = previousApp
+        // Always drop key status first: a nonactivating panel still steals the key window,
+        // and without activating the previous app Cmd+V never reaches the text field.
+        descriptionWindow.hide()
+        panel.orderOut(nil)
+
         guard Paster.canSendKeys else {
+            if keepOpen { showAfterPaste(makeKey: false) }
             AppDelegate.shared.explainAccessibility()
             return
         }
-        // Give the other app a moment to take focus back when Ditty had been activated.
-        let delay = wasActive ? 0.25 : 0.08
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { Paster.sendPaste() }
+
+        activatePreviousApp()
+        let needsStrongHandoff = NSApp.isActive || target?.isActive != true
+        let delay: TimeInterval = needsStrongHandoff ? 0.22 : 0.12
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            if let target, !target.isTerminated, !target.isActive {
+                self?.activatePreviousApp()
+            }
+            Paster.sendPaste()
+            if keepOpen {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                    self?.showAfterPaste(makeKey: false)
+                }
+            }
+        }
+    }
+
+    /// Re-show the popup after a paste without stealing keyboard focus back from the target app.
+    private func showAfterPaste(makeKey: Bool) {
+        panel.orderFrontRegardless()
+        if makeKey {
+            panel.makeKey()
+            panel.makeFirstResponder(searchField)
+        }
+        reload()
     }
 
     private func deleteSelected() {
