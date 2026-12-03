@@ -232,24 +232,20 @@ final class OptionsWindowController: NSWindowController, NSWindowDelegate, NSTab
         let icon = NSImageView(image: NSApp.applicationIconImage)
         icon.widthAnchor.constraint(equalToConstant: 64).isActive = true
         icon.heightAnchor.constraint(equalToConstant: 64).isActive = true
-        let site = button(L10n.tr("Website")) {
-            if let url = URL(string: "https://www.fathomoon.com") { NSWorkspace.shared.open(url) }
-        }
-        let privacy = button(L10n.tr("Privacy Policy")) {
-            if let url = URL(string: "https://www.fathomoon.com/privacy") { NSWorkspace.shared.open(url) }
+        let site = button(L10n.tr("GitHub")) {
+            if let url = URL(string: "https://github.com/bianzuilun") { NSWorkspace.shared.open(url) }
         }
         let mail = button(L10n.tr("Feedback")) {
-            if let url = URL(string: "mailto:feedback@fathomoon.com") { NSWorkspace.shared.open(url) }
+            if let url = URL(string: "https://github.com/bianzuilun/Ditty/issues") { NSWorkspace.shared.open(url) }
         }
         clipCountLabel = label(L10n.tr("%lld clips saved.", db.clipCount), secondary: true)
         return page([
             icon,
             title,
             label(L10n.tr("Version %@", version)),
-            label(L10n.tr("厦门渊水知月信息科技有限公司")),
-            label("https://www.fathomoon.com · feedback@fathomoon.com", secondary: true),
+            label("github.com/bianzuilun", secondary: true),
             label(L10n.tr("A native macOS clipboard manager. Not affiliated with or endorsed by Ditto."), secondary: true),
-            row(site, privacy, mail),
+            row(site, mail),
             clipCountLabel,
         ])
     }

@@ -10,7 +10,7 @@ Ditty saves everything you copy and lets you paste any of it back later. Press t
 
 > **Status: early release.** It works for daily use on the author's Mac, but it is new. Please [open an issue](../../issues) if something breaks.
 
-Published by [Xiamen Yuanshui Zhiyue Information Technology Co., Ltd.](https://www.fathomoon.com). Not affiliated with or endorsed by Ditto — a separate native macOS clipboard manager.
+A personal project maintained by [bianzuilun](https://github.com/bianzuilun). Not affiliated with or endorsed by Ditto — a separate native macOS clipboard manager.
 
 ## Features
 
@@ -96,11 +96,12 @@ English · 简体中文 · हिन्दी · Español · Français · الع
 - Arabic and Urdu switch the interface to right-to-left layout automatically.
 - Translations live in `Resources/<code>.lproj/Localizable.strings`, one table per language; English strings double as the lookup keys, so a missing entry falls back to English. After adding or editing a language, run `python3 scripts/validate_l10n.py` to check keys and printf-style placeholders against English.
 
-## Support & privacy
+## Support
 
-- Website: https://www.fathomoon.com
-- Feedback: feedback@fathomoon.com
-- Privacy policy: https://www.fathomoon.com/privacy
+- GitHub: https://github.com/bianzuilun/Ditty
+- Feedback: https://github.com/bianzuilun/Ditty/issues
+
+Everything you copy stays on your Mac. Ditty never sends it anywhere.
 
 Clipboard data stays on your Mac and is not uploaded.
 
